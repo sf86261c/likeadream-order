@@ -1241,6 +1241,7 @@ hr { background:var(--rule) !important; margin:28px 0 !important; }
         p.innerHTML = data.packs.map(function(v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
         f.disabled = false; p.disabled = false;
         updateCookiePack(f);
+        s.parentElement.hidden = pName === "曲奇餅乾";
         if (pName === "Dreamy旋轉筒") { s.innerHTML = '<option value="">請先選包裝</option>'; s.disabled = true; }
         else { s.innerHTML = data.stamps.map(function(v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join(''); s.disabled = false; }
         checkItemLimits();
