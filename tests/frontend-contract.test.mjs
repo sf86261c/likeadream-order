@@ -472,6 +472,32 @@ test('duplicate saves and busy submit entry points are single flight', async () 
   }
 })
 
+test('single-flavor cookies lock the matching box and mixed cookies accept all three boxes', () => {
+  const env = createRuntime({ fetchImpl: () => new Promise(() => {}) })
+  fillForm(env)
+  const [card] = env.runtime.document.querySelectorAll('.item-card')
+  card.querySelector('.main-select').value = '曲奇餅乾'
+  const flavor = card.querySelector('.spec-flavor')
+  const pack = card.querySelector('.spec-pack')
+  flavor.closest = () => card
+  for (const [name, color] of [['經典奶油', '慶典白'], ['伯爵茶', '星夜藍'], ['濃可可', '心願粉']]) {
+    flavor.value = '綜合'
+    env.runtime.updateCookiePack(flavor)
+    assert.equal(pack.disabled, false)
+    pack.value = color
+    env.runtime.updateCookiePack(flavor)
+    assert.equal(pack.value, color)
+    pack.value = color === '星夜藍' ? '慶典白' : '星夜藍'
+    flavor.value = name
+    env.runtime.updateCookiePack(flavor)
+    assert.equal(pack.disabled, true)
+    assert.equal(pack.value, color)
+  }
+  submit(env)
+  assert.deepEqual(env.fetchCalls[0].body.payload.pFlavor, ['濃可可'])
+  assert.deepEqual(env.fetchCalls[0].body.payload.pPack, ['心願粉'])
+})
+
 test('native submit saves authenticated input, renders escaped summary, and sends the server receipt', async () => {
   const attack = '<img src=x onerror="attack()">&\''
   const env = createRuntime({ fetchImpl: (body) => {

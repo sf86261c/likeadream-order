@@ -1032,6 +1032,7 @@ hr { background:var(--rule) !important; margin:28px 0 !important; }
         "曲奇餅乾": { flavors: ["經典奶油", "濃可可", "伯爵茶", "綜合"], stamps: ["(無需選擇)"], packs: ["慶典白", "星夜藍", "心願粉"] },
         "Dreamy旋轉筒": { flavors: ["經典原味", "伯爵紅茶", "茉莉花茶"], stamps: ["請先選包裝"], packs: ["四季童話", "銀河探險", "樂園馬戲"] }
       };
+      var COOKIE_PACK_BY_FLAVOR = { "經典奶油": "慶典白", "伯爵茶": "星夜藍", "濃可可": "心願粉" };
       var DREAMY_MAPPING = { "四季童話": "四季童話烙印", "銀河探險": "銀河探險烙印", "樂園馬戲": "星光烙印" };
       var MAX_ITEMS = 5;
 
@@ -1207,7 +1208,7 @@ hr { background:var(--rule) !important; margin:28px 0 !important; }
             Object.keys(PRODUCT_DATA).map(function(n) { return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('') +
           '</select>' +
           '<div class="spec-grid">' +
-            '<div><span class="spec-label">口味</span><select class="spec-flavor" aria-label="口味" required disabled><option value="">請選商品</option></select></div>' +
+            '<div><span class="spec-label">口味</span><select class="spec-flavor" aria-label="口味" onchange="updateCookiePack(this)" required disabled><option value="">請選商品</option></select></div>' +
             '<div><span class="spec-label">包裝</span><select class="spec-pack" aria-label="包裝" onchange="updateStamp(this)" required disabled><option value="">請選商品</option></select></div>' +
             '<div><span class="spec-label">烙印</span><select class="spec-stamp" aria-label="烙印" required disabled><option value="">請選商品</option></select></div>' +
           '</div>' +
@@ -1239,9 +1240,19 @@ hr { background:var(--rule) !important; margin:28px 0 !important; }
         f.innerHTML = data.flavors.map(function(v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
         p.innerHTML = data.packs.map(function(v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
         f.disabled = false; p.disabled = false;
+        updateCookiePack(f);
         if (pName === "Dreamy旋轉筒") { s.innerHTML = '<option value="">請先選包裝</option>'; s.disabled = true; }
         else { s.innerHTML = data.stamps.map(function(v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join(''); s.disabled = false; }
         checkItemLimits();
+      }
+
+      function updateCookiePack(flavor) {
+        var card = flavor.closest('.item-card');
+        if (card.querySelector('.main-select').value !== "曲奇餅乾") return;
+        var pack = card.querySelector('.spec-pack');
+        var fixedPack = COOKIE_PACK_BY_FLAVOR[flavor.value];
+        if (fixedPack) pack.value = fixedPack;
+        pack.disabled = Boolean(fixedPack);
       }
 
       function updateStamp(sel) {
