@@ -498,10 +498,10 @@ function selectOrderProduct(env, name) {
   return { pack, stamp }
 }
 
-test('honey cake retires only the horse box and submits the horse stamp with any remaining box', () => {
+test('honey cake offers five boxes and submits the restored circus box with the horse stamp', () => {
   const env = createRuntime({ fetchImpl: () => new Promise(() => {}) })
   const { pack, stamp } = selectOrderProduct(env, '蜂蜜蛋糕')
-  assert.deepEqual(pack.options, ['祝福緞帶', '歡樂派對', '森林旋律', '數羊入夢'])
+  assert.deepEqual(pack.options, ['祝福緞帶', '歡樂派對', '森林旋律', '樂光馬戲', '數羊入夢'])
   assert.deepEqual(stamp.options, ['慶祝派對', '甜蜜樂章', '馬年限定', '羊年限定'])
   stamp.value = '馬年限定'
   for (const value of pack.options) {
@@ -511,10 +511,12 @@ test('honey cake retires only the horse box and submits the horse stamp with any
     assert.equal(stamp.disabled, false)
     assert.equal(stamp.value, '馬年限定')
   }
+  pack.value = '樂光馬戲'
+  env.runtime.updateStamp(pack)
   submit(env)
   const { payload } = env.fetchCalls[0].body
   assert.deepEqual(payload.pName, ['蜂蜜蛋糕'])
-  assert.deepEqual(payload.pPack, ['數羊入夢'])
+  assert.deepEqual(payload.pPack, ['樂光馬戲'])
   assert.deepEqual(payload.pStamp, ['馬年限定'])
 })
 
