@@ -472,6 +472,65 @@ test('duplicate saves and busy submit entry points are single flight', async () 
   }
 })
 
+function selectOrderProduct(env, name) {
+  fillForm(env)
+  const { document } = env.runtime
+  const [card] = document.querySelectorAll('.item-card')
+  const main = card.querySelector('.main-select')
+  const [flavor, pack, stamp] = ['.spec-flavor', '.spec-pack', '.spec-stamp'].map((key) => card.querySelector(key))
+  main.value = name
+  main.options = Object.keys(env.runtime.PRODUCT_DATA).map((value) => ({ value }))
+  main.closest = () => card
+  const queryAll = document.querySelectorAll
+  document.querySelectorAll = (selector) => selector === '.main-select' ? [main] : queryAll(selector)
+  // Model a select's default selection when the form replaces its options.
+  for (const select of [flavor, pack, stamp]) {
+    select.closest = () => card
+    select.parentElement = node()
+    Object.defineProperty(select, 'innerHTML', {
+      set(html) {
+        this.options = [...html.matchAll(/<option value="([^"]*)">/g)].map((match) => match[1])
+        this.value = this.options[0] ?? ''
+      },
+    })
+  }
+  env.runtime.updateOptions(main)
+  return { pack, stamp }
+}
+
+test('honey cake retires only the horse box and submits the horse stamp with any remaining box', () => {
+  const env = createRuntime({ fetchImpl: () => new Promise(() => {}) })
+  const { pack, stamp } = selectOrderProduct(env, '蜂蜜蛋糕')
+  assert.deepEqual(pack.options, ['祝福緞帶', '歡樂派對', '森林旋律', '數羊入夢'])
+  assert.deepEqual(stamp.options, ['慶祝派對', '甜蜜樂章', '馬年限定', '羊年限定'])
+  stamp.value = '馬年限定'
+  for (const value of pack.options) {
+    pack.value = value
+    env.runtime.updateStamp(pack)
+    assert.equal(stamp.parentElement.hidden, false)
+    assert.equal(stamp.disabled, false)
+    assert.equal(stamp.value, '馬年限定')
+  }
+  submit(env)
+  const { payload } = env.fetchCalls[0].body
+  assert.deepEqual(payload.pName, ['蜂蜜蛋糕'])
+  assert.deepEqual(payload.pPack, ['數羊入夢'])
+  assert.deepEqual(payload.pStamp, ['馬年限定'])
+})
+
+test('Dreamy keeps its circus box and submits the linked star stamp', () => {
+  const env = createRuntime({ fetchImpl: () => new Promise(() => {}) })
+  const { pack, stamp } = selectOrderProduct(env, 'Dreamy旋轉筒')
+  assert.deepEqual(pack.options, ['四季童話', '銀河探險', '樂園馬戲'])
+  pack.value = '樂園馬戲'
+  env.runtime.updateStamp(pack)
+  assert.equal(stamp.disabled, false)
+  assert.equal(stamp.value, '星光烙印')
+  submit(env)
+  assert.deepEqual(env.fetchCalls[0].body.payload.pPack, ['樂園馬戲'])
+  assert.deepEqual(env.fetchCalls[0].body.payload.pStamp, ['星光烙印'])
+})
+
 test('single-flavor cookies lock the matching box and mixed cookies accept all three boxes', () => {
   const env = createRuntime({ fetchImpl: () => new Promise(() => {}) })
   fillForm(env)
